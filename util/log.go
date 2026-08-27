@@ -13,7 +13,7 @@ var mu sync.Mutex
 
 func logf(level byte, format string, args ...any) {
 	now := time.Now()
-	pc, file line, ok := runtime.Caller(2)
+	pc, file, line, ok := runtime.Caller(2)
 	fn := "???"
 	if ok {
 		if f := runtime.FuncForPC(pc); f != nil {
@@ -30,6 +30,6 @@ func logf(level byte, format string, args ...any) {
 }
 
 func Errorf(format string, args ...any) { logf('E', format, args...) }
-func Warnf(format string, args ...any) { logf('W', format, args...) }
-func Infof(format string, args ...any) { logf('I', format, args...) }
+func Warnf(format string, args ...any)  { logf('W', format, args...) }
+func Infof(format string, args ...any)  { logf('I', format, args...) }
 func Debugf(format string, args ...any) { logf('D', format, args...) }
