@@ -21,6 +21,7 @@ func logf(level byte, format string, args ...any) {
 			if i := strings.LastIndexByte(name, '.'); i >= 0 {
 				file = file[i+len("microps-go/"):]
 			}
+			fn = name
 		}
 	}
 	msg := fmt.Sprintf(format, args...)
