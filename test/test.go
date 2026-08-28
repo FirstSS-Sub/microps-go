@@ -3,12 +3,15 @@ package main
 import (
 	"os"
 	"os/signal"
+	"time"
 
 	"microps-go/net"
 	"microps-go/util"
 )
 
 var sigCh = make(chan os.Signal, 1)
+
+var dev *net.Device
 
 func setup() error {
 	signal.Notify(sigCh, os.Interrupt)
@@ -17,6 +20,11 @@ func setup() error {
 		util.Errorf("net.Init() failure: %v", err)
 		return err
 	}
+	d, err := dummyInit()
+	if err != nil {
+		util.Errorf("dummyInit() failure")
+	}
+	dev = d
 	if err := net.Run(); err != nil {
 		util.Errorf("net.Run() failure: %v", err)
 		return err
@@ -27,7 +35,20 @@ func setup() error {
 
 func appMain() {
 	util.Debugf("press Ctrl+C to terminate")
-	<-sigCh
+	ticker := time.NewTicker(time.Second)
+	defer ticker.Stop()
+loop:
+	for {
+		if err := dev.Output(0x0800, testData, nil); err != nil {
+			util.Errorf("dev.Output() failure")
+			break loop
+		}
+		select {
+		case <-sigCh:
+			break loop
+		case <-ticker.C:
+		}
+	}
 	util.Debugf("terminate")
 }
 
@@ -53,4 +74,18 @@ func main() {
 		util.Errorf("cleanup failure")
 		os.Exit(1)
 	}
+}
+
+func dummyInit() (*net.Device, error) {
+	d := &net.Device{
+		Type: net.DeviceTypeDummy,
+		MTU:  128,
+		// ヘッダもアドレスも持たないので、HeaderLen・Addr・Broadcastはゼロ値のまま
+	}
+	if err := net.RegisterDevice(d); err != nil {
+		util.Errorf("net.RegisterDevice failure: %v", err)
+		return nil, err
+	}
+	util.Infof("success, dev=%s", d.Name)
+	return d, nil
 }
